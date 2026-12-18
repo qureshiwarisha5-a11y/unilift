@@ -7,7 +7,7 @@ class AppColors {
   static const surface = Colors.white;
   static const textPrimary = Color(0xFF111111);
   static const textSecondary = Color(0xFF6B7A8F);
-  static const favourite = Color(0xFFD32F2F);
+  static const favouriteRed = Color(0xFFD32F2F);
   static const pending = Color(0xFFF2A900);
   static const accepted = Color(0xFF2E9E5B);
   static const declined = Color(0xFFD32F2F);
