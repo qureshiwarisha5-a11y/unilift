@@ -1,8 +1,11 @@
+// lib/screens/home/main_shell.dart  (purani file ko is se REPLACE karein)
 import 'package:material_ui/material_ui.dart';
+import 'package:unilift/screens/bookings/bookings_screen.dart';
 import 'package:unilift/screens/favourites/favourites_screen.dart';
 import 'package:unilift/screens/home/home_screen.dart';
 import 'package:unilift/screens/profile/profile_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
+import 'package:unilift/utils/nav_state.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -17,9 +20,26 @@ class _MainShellState extends State<MainShell> {
   final _pages = const [
     HomeScreen(),
     FavouritesScreen(),
-    _BookingsPlaceholder(),
+    BookingsScreen(),
     ProfileScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    shellIndex.value = 0;
+    shellIndex.addListener(_onTabChanged);
+  }
+
+  @override
+  void dispose() {
+    shellIndex.removeListener(_onTabChanged);
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() => _index = shellIndex.value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +68,7 @@ class _MainShellState extends State<MainShell> {
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _index = i),
+        onTap: () => shellIndex.value = i,
         child: Container(
           color: active ? AppColors.primary : Colors.white,
           child: Column(
@@ -67,18 +87,6 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
-    );
-  }
-}
-
-// Member B is screen ko replace karega.
-class _BookingsPlaceholder extends StatelessWidget {
-  const _BookingsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Bookings (Member B)')),
     );
   }
 }

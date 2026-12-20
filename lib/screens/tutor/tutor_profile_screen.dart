@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/models/tutor.dart';
+import 'package:unilift/screens/bookings/request_booking_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/utils/favourites_store.dart';
 import 'package:unilift/widgets/primary_button.dart';
@@ -149,10 +150,11 @@ class TutorProfileScreen extends StatelessWidget {
                 onPressed: isOwnProfile
                     ? null
                     : () {
-                        // Member B ki Request Booking screen yahan jorni hai.
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Request Booking (Member B)')),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RequestBookingScreen(tutor: tutor),
+                          ),
                         );
                       },
               ),
