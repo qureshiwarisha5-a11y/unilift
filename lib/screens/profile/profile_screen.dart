@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:unilift/screens/application/my_applications_screen.dart';
+import 'package:unilift/screens/application/tutor_application_screen.dart';
 import 'package:unilift/screens/auth/login_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/widgets/danger_button.dart';
@@ -38,10 +40,11 @@ class ProfileScreen extends StatelessWidget {
               PrimaryButton(
                 label: 'Become a Tutor',
                 onPressed: () {
-                  // Member C ki Tutor Application screen yahan jorni hai.
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Tutor Application (Member C)')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TutorApplicationScreen(),
+                    ),
                   );
                 },
               ),
@@ -59,7 +62,12 @@ class ProfileScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 14)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  // Member C ki My Applications screen yahan jorni hai.
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MyApplicationsScreen(),
+                    ),
+                  );
                 },
               ),
               const SizedBox(height: 24),
