@@ -8,6 +8,7 @@ import 'package:unilift/screens/application/application_submitted_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/widgets/app_dropdown.dart';
 import 'package:unilift/widgets/primary_button.dart';
+import 'package:unilift/widgets/proof_thumbnail.dart';
 import 'package:unilift/widgets/secondary_button.dart';
 
 class TutorApplicationScreen extends StatefulWidget {
@@ -120,14 +121,10 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
               ),
               if (_proof != null) ...[
                 const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.memory(
-                    _proof!,
-                    height: 160,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+                ProofThumbnail(
+                  bytes: _proof,
+                  height: 160,
+                  width: double.infinity,
                 ),
               ],
               const SizedBox(height: 20),

@@ -6,6 +6,7 @@ enum BookingStatus { pending, accepted, declined }
 /// Abhi logged-in user ka naam dummy hai (Profile screen wala naam).
 /// Firebase Auth lagane par yahan asli user aayega.
 const String currentUserName = 'Ali khan';
+const String currentUserSemester = '4';
 
 class Booking {
   final String studentName;

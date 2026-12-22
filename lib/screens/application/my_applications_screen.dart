@@ -15,9 +15,9 @@ class MyApplicationsScreen extends StatelessWidget {
       case ApplicationStatus.pending:
         return BadgeStatus.pending;
       case ApplicationStatus.approved:
-        return BadgeStatus.accepted;
+        return BadgeStatus.approved;
       case ApplicationStatus.rejected:
-        return BadgeStatus.declined;
+        return BadgeStatus.rejected;
     }
   }
 

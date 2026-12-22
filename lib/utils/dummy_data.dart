@@ -1,5 +1,7 @@
 import 'package:unilift/models/tutor.dart';
 
+final List<String> savedTutorSubjects = ['Python'];
+
 const List<Tutor> dummyTutors = [
   Tutor(
     id: 't1',
