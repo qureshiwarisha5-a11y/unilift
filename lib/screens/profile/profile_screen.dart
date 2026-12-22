@@ -5,9 +5,15 @@ import 'package:unilift/screens/auth/login_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/widgets/danger_button.dart';
 import 'package:unilift/widgets/primary_button.dart';
+import 'package:unilift/models/tutor_application.dart';
+import 'package:unilift/screens/admin/admin_dashboard_screen.dart';
+import 'package:unilift/screens/tutor/edit_tutor_profile_screen.dart';
+import 'package:unilift/widgets/secondary_button.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final bool isAdmin;
+
+  const ProfileScreen({super.key, this.isAdmin = false});
 
   @override
   Widget build(BuildContext context) {
@@ -37,22 +43,61 @@ class ProfileScreen extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 32),
-              PrimaryButton(
-                label: 'Become a Tutor',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TutorApplicationScreen(),
-                    ),
+              ValueListenableBuilder<int>(
+                valueListenable: applicationsChanged,
+                builder: (context, _, _) {
+                  final isTutor = approvedSubjects().isNotEmpty;
+                  return Column(
+                    children: [
+                      if (isTutor) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.accepted,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'Tutor',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        SecondaryButton(
+                          label: 'Edit tutor profile',
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EditTutorProfileScreen(),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        PrimaryButton(
+                          label: 'Become a Tutor',
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const TutorApplicationScreen(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Apply to teach a subject you scored an A in.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ],
                   );
                 },
               ),
-              const SizedBox(height: 8),
-              const Text('Apply to teach a subject you scored an A in.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 24),
               ListTile(
                 tileColor: Colors.white,
@@ -70,6 +115,18 @@ class ProfileScreen extends StatelessWidget {
                   );
                 },
               ),
+              if (isAdmin) ...[
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  label: 'Admin Dashboard',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AdminDashboardScreen(),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               DangerButton(
                 label: 'Log out',

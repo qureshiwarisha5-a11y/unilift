@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:unilift/models/booking.dart' show currentUserName;
 import 'package:unilift/models/tutor.dart';
 import 'package:unilift/screens/bookings/request_booking_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
+import 'package:unilift/utils/dummy_data.dart';
 import 'package:unilift/utils/favourites_store.dart';
 import 'package:unilift/widgets/primary_button.dart';
 import 'package:unilift/widgets/subject_chip.dart';
@@ -36,6 +38,8 @@ class TutorProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOwn = isOwnProfile || tutor.name == currentUserName;
+    final subjects = isOwn ? savedTutorSubjects : tutor.subjects;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.background,
@@ -117,7 +121,7 @@ class TutorProfileScreen extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 children:
-                    tutor.subjects.map((s) => SubjectChip(label: s)).toList(),
+                    subjects.map((s) => SubjectChip(label: s)).toList(),
               ),
             ),
             _section('About',
@@ -138,7 +142,7 @@ class TutorProfileScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (isOwnProfile)
+              if (isOwn)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text("You can't book yourself.",
@@ -147,7 +151,7 @@ class TutorProfileScreen extends StatelessWidget {
                 ),
               PrimaryButton(
                 label: 'Request Booking',
-                onPressed: isOwnProfile
+                onPressed: isOwn
                     ? null
                     : () {
                         Navigator.push(

@@ -1,6 +1,7 @@
 // lib/models/tutor_application.dart  (purani file ko is se REPLACE karein)
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:unilift/models/booking.dart'
+    show currentUserName, currentUserSemester;
 
 enum ApplicationStatus { pending, approved, rejected }
 
@@ -17,8 +18,11 @@ const List<String> applicationSubjects = [
 ];
 
 class TutorApplication {
+  final String studentName;
+  final String department;
   final String subject;
   final String semester;
+  final String studentSemester;
   final String grade;
 
   /// Result ka screenshot (admin isi se grade verify karega).
@@ -32,7 +36,10 @@ class TutorApplication {
     required this.subject,
     required this.semester,
     required this.grade,
+    this.studentSemester = currentUserSemester,
     this.proofBytes,
+    this.studentName = currentUserName,
+    this.department = 'CS',
     this.status = ApplicationStatus.pending,
     this.reviewerNote = '',
   });
@@ -65,8 +72,11 @@ void addApplication(TutorApplication a) {
 }
 
 /// Admin Dashboard isi ko use karega (Approve / Reject).
-void setApplicationStatus(TutorApplication a, ApplicationStatus s,
-    {String note = ''}) {
+void setApplicationStatus(
+  TutorApplication a,
+  ApplicationStatus s, {
+  String note = '',
+}) {
   a.status = s;
   a.reviewerNote = note;
   applicationsChanged.value++;

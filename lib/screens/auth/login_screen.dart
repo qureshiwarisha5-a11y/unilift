@@ -20,7 +20,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _login() {
     // Backend baad mein: yahan Firebase Auth lagega.
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+    // Dummy login: ali@university.edu / 123456
+    if (_email.text.trim().toLowerCase() != 'ali@university.edu' ||
+        _password.text != '123456') {
       setState(() => _error = true);
       return;
     }
