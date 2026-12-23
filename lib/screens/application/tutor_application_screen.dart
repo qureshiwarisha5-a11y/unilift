@@ -1,4 +1,5 @@
 import 'package:unilift/repositories/session.dart';
+
 // lib/screens/application/tutor_application_screen.dart  (purani file ko is se REPLACE karein)
 import 'dart:typed_data';
 
@@ -16,8 +17,7 @@ class TutorApplicationScreen extends StatefulWidget {
   const TutorApplicationScreen({super.key});
 
   @override
-  State<TutorApplicationScreen> createState() =>
-      _TutorApplicationScreenState();
+  State<TutorApplicationScreen> createState() => _TutorApplicationScreenState();
 }
 
 class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
@@ -47,7 +47,9 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
     if (!mounted) return;
     if (bytes.length > 700000) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Image is too large, choose a smaller one')),
+        const SnackBar(
+          content: Text('Image is too large, choose a smaller one'),
+        ),
       );
       return;
     }
@@ -55,6 +57,16 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
   }
 
   Future<void> _submit() async {
+    if (!canApplyForSubject(_subject!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You already have a pending or approved application for this subject.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _sending = true);
     final ok = await guard(
       context,
@@ -92,9 +104,10 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Apply to teach',
-                  style:
-                      TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              const Text(
+                'Apply to teach',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 20),
               AppDropdown(
                 label: 'Subject',
@@ -134,9 +147,13 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
               // Result screenshot (lazmi)
               const Padding(
                 padding: EdgeInsets.only(left: 4, bottom: 6),
-                child: Text('Result screenshot (required)',
-                    style: TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary)),
+                child: Text(
+                  'Result screenshot (required)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ),
               SecondaryButton(
                 label: _proof == null
@@ -164,8 +181,11 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline,
-                        size: 20, color: AppColors.primary),
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: AppColors.primary,
+                    ),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(

@@ -4,10 +4,12 @@ import 'package:unilift/models/booking.dart' show currentUserId;
 import 'package:unilift/screens/tutor/edit_tutor_profile_screen.dart';
 import 'package:unilift/models/tutor_application.dart';
 import 'package:unilift/screens/application/application_rejected_screen.dart';
+import 'package:unilift/screens/application/tutor_application_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/widgets/empty_state.dart';
 import 'package:unilift/widgets/primary_button.dart';
 import 'package:unilift/widgets/status_badge.dart';
+import 'package:unilift/widgets/secondary_button.dart';
 
 class MyApplicationsScreen extends StatelessWidget {
   const MyApplicationsScreen({super.key});
@@ -32,7 +34,10 @@ class MyApplicationsScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2)),
+            color: Color(0x14000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -42,23 +47,32 @@ class MyApplicationsScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(a.subject,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Text(
+                  a.subject,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               StatusBadge(status: _badge(a.status)),
             ],
           ),
           const SizedBox(height: 4),
-          Text('Semester ${a.semester} · Grade ${a.grade}',
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary)),
+          Text(
+            'Semester ${a.semester} · Grade ${a.grade}',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
           if (a.status == ApplicationStatus.rejected &&
               a.reviewerNote.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(a.reviewerNote,
-                style:
-                    const TextStyle(fontSize: 14, color: AppColors.declined)),
+            Text(
+              a.reviewerNote,
+              style: const TextStyle(fontSize: 14, color: AppColors.declined),
+            ),
           ],
           if (a.status == ApplicationStatus.approved) ...[
             const SizedBox(height: 12),
@@ -67,7 +81,8 @@ class MyApplicationsScreen extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => const EditTutorProfileScreen()),
+                  builder: (_) => const EditTutorProfileScreen(),
+                ),
               ),
             ),
           ],
@@ -83,7 +98,8 @@ class MyApplicationsScreen extends StatelessWidget {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-              builder: (_) => ApplicationRejectedScreen(application: a)),
+            builder: (_) => ApplicationRejectedScreen(application: a),
+          ),
         ),
         child: card,
       );
@@ -105,9 +121,10 @@ class MyApplicationsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('My Applications',
-                  style:
-                      TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              const Text(
+                'My Applications',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 16),
               Expanded(
                 child: ValueListenableBuilder<int>(
@@ -125,12 +142,22 @@ class MyApplicationsScreen extends StatelessWidget {
                     }
                     return ListView.builder(
                       itemCount: mine.length,
-                      itemBuilder: (_, i) =>
-                          _card(context, mine[i]),
+                      itemBuilder: (_, i) => _card(context, mine[i]),
                     );
                   },
                 ),
               ),
+              const SizedBox(height: 12),
+              SecondaryButton(
+                label: 'Apply for another subject',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const TutorApplicationScreen(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
             ],
           ),
         ),

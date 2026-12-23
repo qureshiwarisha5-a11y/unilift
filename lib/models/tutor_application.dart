@@ -51,10 +51,10 @@ class TutorApplication {
     String? department,
     this.status = ApplicationStatus.pending,
     this.reviewerNote = '',
-  })  : userId = userId ?? currentUserId,
-        studentSemester = studentSemester ?? currentUserSemester,
-        studentName = studentName ?? currentUserName,
-        department = department ?? currentUserDepartment;
+  }) : userId = userId ?? currentUserId,
+       studentSemester = studentSemester ?? currentUserSemester,
+       studentName = studentName ?? currentUserName,
+       department = department ?? currentUserDepartment;
 }
 
 /// Screens ko refresh karne ke liye.
@@ -77,6 +77,14 @@ final List<TutorApplication> dummyApplications = [
     reviewerNote: 'Result screenshot unclear',
   ),
 ];
+
+bool canApplyForSubject(String subject) => !dummyApplications.any(
+  (a) =>
+      a.userId == currentUserId &&
+      a.subject == subject &&
+      (a.status == ApplicationStatus.pending ||
+          a.status == ApplicationStatus.approved),
+);
 
 Future<void> addApplication(TutorApplication a) async {
   await FirebaseFirestore.instance.collection('tutorApplications').add({
@@ -107,17 +115,13 @@ Future<void> setApplicationStatus(
     'reviewerNote': note,
   });
   if (s == ApplicationStatus.approved) {
-    batch.set(
-      db.collection('tutorProfiles').doc(a.userId),
-      {
-        'name': a.studentName,
-        'department': a.department,
-        'semester': int.tryParse(a.studentSemester) ?? 1,
-        'approvedSubjects': FieldValue.arrayUnion([a.subject]),
-        'subjects': FieldValue.arrayUnion([a.subject]),
-      },
-      SetOptions(merge: true),
-    );
+    batch.set(db.collection('tutorProfiles').doc(a.userId), {
+      'name': a.studentName,
+      'department': a.department,
+      'semester': int.tryParse(a.studentSemester) ?? 1,
+      'approvedSubjects': FieldValue.arrayUnion([a.subject]),
+      'subjects': FieldValue.arrayUnion([a.subject]),
+    }, SetOptions(merge: true));
   }
   await batch.commit();
 }

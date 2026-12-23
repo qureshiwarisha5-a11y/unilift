@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:unilift/repositories/session.dart';
 // lib/screens/bookings/bookings_screen.dart  (NAYI file)
@@ -35,8 +36,18 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   String _fmt(BuildContext context, DateTime d) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final t = TimeOfDay.fromDateTime(d).format(context);
     return '${d.day} ${months[d.month - 1]} ${d.year}, $t';
@@ -58,7 +69,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
       // Web par ya calendar app na hone par
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Calendar is not available on this device')),
+        const SnackBar(
+          content: Text('Calendar is not available on this device'),
+        ),
       );
       return;
     }
@@ -72,16 +85,22 @@ class _BookingsScreenState extends State<BookingsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle,
-                  color: AppColors.accepted, size: 56),
+              const Icon(
+                Icons.check_circle,
+                color: AppColors.accepted,
+                size: 56,
+              ),
               const SizedBox(height: 12),
-              const Text('Calendar opened',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Text(
+                'Calendar opened',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 8),
-              const Text('Tap Save in your calendar to keep this session.',
-                  textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+              const Text(
+                'Tap Save in your calendar to keep this session.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
               const SizedBox(height: 20),
               PrimaryButton(
                 label: 'OK',
@@ -129,7 +148,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
             color: selected ? AppColors.primary : Colors.white,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-                color: selected ? AppColors.primary : const Color(0xFFD5DBE3)),
+              color: selected ? AppColors.primary : const Color(0xFFD5DBE3),
+            ),
           ),
           child: Text(
             label,
@@ -154,7 +174,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2)),
+            color: Color(0x14000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -164,20 +187,30 @@ class _BookingsScreenState extends State<BookingsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(otherName,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Text(
+                  otherName,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               StatusBadge(status: _badge(b.status)),
             ],
           ),
           const SizedBox(height: 4),
-          Text(b.subject,
-              style: const TextStyle(fontSize: 14, color: AppColors.primary)),
+          Text(
+            b.subject,
+            style: const TextStyle(fontSize: 14, color: AppColors.primary),
+          ),
           const SizedBox(height: 4),
-          Text(_fmt(context, b.dateTime),
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondary)),
+          Text(
+            _fmt(context, b.dateTime),
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
           if (_asTutor && b.note.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('Note: ${b.note}', style: const TextStyle(fontSize: 14)),
@@ -190,16 +223,20 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 Expanded(
                   child: PrimaryButton(
                     label: 'Accept',
-                    onPressed: () => guard(context,
-                        () => setBookingStatus(b, BookingStatus.accepted)),
+                    onPressed: () => guard(
+                      context,
+                      () => setBookingStatus(b, BookingStatus.accepted),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: DangerButton(
                     label: 'Decline',
-                    onPressed: () => guard(context,
-                        () => setBookingStatus(b, BookingStatus.declined)),
+                    onPressed: () => guard(
+                      context,
+                      () => setBookingStatus(b, BookingStatus.declined),
+                    ),
                   ),
                 ),
               ],
@@ -214,9 +251,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
               ),
               const SizedBox(height: 8),
             ] else if (!_asTutor) ...[
-              const Text('Your tutor has not added a meeting link yet.',
-                  style:
-                      TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              const Text(
+                'Your tutor has not added a meeting link yet.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
               const SizedBox(height: 8),
             ],
             if (_asTutor) ...[
@@ -249,28 +287,52 @@ class _BookingsScreenState extends State<BookingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 16),
-              const Text('Bookings',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              const Text(
+                'Bookings',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  _segment('As Student', !_asTutor,
-                      () => setState(() => _asTutor = false)),
+                  _segment(
+                    'As Student',
+                    !_asTutor,
+                    () => setState(() => _asTutor = false),
+                  ),
                   const SizedBox(width: 12),
-                  _segment('As Tutor', _asTutor,
-                      () => setState(() => _asTutor = true)),
+                  _segment(
+                    'As Tutor',
+                    _asTutor,
+                    () => setState(() => _asTutor = true),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
               Expanded(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: bookingsChanged,
-                  builder: (context, _, _) {
-                    final list = dummyBookings
-                        .where((b) => _asTutor
-                            ? b.tutorId == currentUserId
-                            : b.studentId == currentUserId)
-                        .toList();
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('bookings')
+                      .where(
+                        _asTutor ? 'tutorId' : 'studentId',
+                        isEqualTo: currentUserId,
+                      )
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const EmptyState(
+                        icon: Icons.error_outline,
+                        title: 'Could not load bookings',
+                        message: 'Please try again.',
+                      );
+                    }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final list =
+                        snapshot.data!.docs
+                            .map((doc) => Booking.fromMap(doc.id, doc.data()))
+                            .toList()
+                          ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
                     if (list.isEmpty) {
                       return const EmptyState(
                         icon: Icons.calendar_today_outlined,
@@ -312,14 +374,12 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 
   void _save() {
-    // Pasted text mein se sirf Google Meet link nikalta hai
-    final match = RegExp(r'meet\.google\.com/[A-Za-z0-9\-_/?=&]+')
-        .firstMatch(_link.text);
-    if (match == null) {
+    final link = _link.text.trim();
+    if (!link.startsWith('https://meet.google.com/')) {
       setState(() => _error = 'Enter a Google Meet link');
       return;
     }
-    Navigator.pop(context, 'https://${match.group(0)}');
+    Navigator.pop(context, link);
   }
 
   @override
@@ -332,22 +392,28 @@ class _LinkDialogState extends State<_LinkDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Meeting link',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const Text(
+              'Meeting link',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 16),
             AppTextField(
-                label: 'Google Meet link',
-                hint: 'meet.google.com/abc-defg-hij',
-                controller: _link),
+              label: 'Google Meet link',
+              hint: 'meet.google.com/abc-defg-hij',
+              controller: _link,
+            ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.declined)),
+              Text(
+                _error!,
+                style: const TextStyle(fontSize: 12, color: AppColors.declined),
+              ),
             ],
             const SizedBox(height: 16),
             SecondaryButton(
-                label: 'Cancel', onPressed: () => Navigator.pop(context)),
+              label: 'Cancel',
+              onPressed: () => Navigator.pop(context),
+            ),
             const SizedBox(height: 8),
             PrimaryButton(label: 'Save', onPressed: _save),
           ],

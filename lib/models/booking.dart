@@ -34,6 +34,31 @@ class Booking {
     this.meetLink = '',
     this.status = BookingStatus.pending,
   });
+
+  Map<String, dynamic> toMap() => {
+    'studentId': studentId,
+    'tutorId': tutorId,
+    'studentName': studentName,
+    'tutorName': tutorName,
+    'subject': subject,
+    'dateTime': Timestamp.fromDate(dateTime),
+    'note': note,
+    'meetLink': meetLink,
+    'status': status.name,
+  };
+
+  factory Booking.fromMap(String id, Map<String, dynamic> data) => Booking(
+    id: id,
+    studentId: data['studentId'] as String,
+    tutorId: data['tutorId'] as String,
+    studentName: data['studentName'] as String,
+    tutorName: data['tutorName'] as String,
+    subject: data['subject'] as String,
+    dateTime: (data['dateTime'] as Timestamp).toDate(),
+    note: data['note'] as String? ?? '',
+    meetLink: data['meetLink'] as String? ?? '',
+    status: BookingStatus.values.byName(data['status'] as String),
+  );
 }
 
 final ValueNotifier<int> bookingsChanged = ValueNotifier<int>(0);
@@ -42,29 +67,20 @@ final ValueNotifier<int> bookingsChanged = ValueNotifier<int>(0);
 final List<Booking> dummyBookings = [];
 
 Future<void> addBooking(Booking b) async {
-  await FirebaseFirestore.instance.collection('bookings').add({
-    'studentId': b.studentId,
-    'tutorId': b.tutorId,
-    'studentName': b.studentName,
-    'tutorName': b.tutorName,
-    'subject': b.subject,
-    'dateTime': Timestamp.fromDate(b.dateTime),
-    'note': b.note,
-    'status': BookingStatus.pending.name,
-    'createdAt': FieldValue.serverTimestamp(),
-  });
+  final data = b.toMap()
+    ..remove('meetLink')
+    ..['createdAt'] = FieldValue.serverTimestamp();
+  await FirebaseFirestore.instance.collection('bookings').add(data);
 }
 
 Future<void> setBookingStatus(Booking b, BookingStatus s) async {
-  await FirebaseFirestore.instance
-      .collection('bookings')
-      .doc(b.id)
-      .update({'status': s.name});
+  await FirebaseFirestore.instance.collection('bookings').doc(b.id).update({
+    'status': s.name,
+  });
 }
 
 Future<void> setMeetLink(Booking b, String link) async {
-  await FirebaseFirestore.instance
-      .collection('bookings')
-      .doc(b.id)
-      .update({'meetLink': link});
+  await FirebaseFirestore.instance.collection('bookings').doc(b.id).update({
+    'meetLink': link,
+  });
 }

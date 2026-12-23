@@ -51,57 +51,65 @@ class Session {
     final db = FirebaseFirestore.instance;
     _listenApplications(false);
 
-    _subs.add(db.collection('users').doc(user.uid).snapshots().listen((doc) {
-      final d = doc.data();
-      if (d == null) return;
-      currentUserName = d['name'] as String? ?? '';
-      currentUserSemester = d['semester'] as String? ?? '';
-      currentUserDepartment = d['department'] as String? ?? '';
-      final admin = d['isAdmin'] == true;
-      if (admin != currentUserIsAdmin) {
-        currentUserIsAdmin = admin;
-        _listenApplications(admin);
-      }
-      profileChanged.value++;
-    }, onError: _log));
-
-    _subs.add(db.collection('tutorProfiles').snapshots().listen((snap) {
-      dummyTutors.clear();
-      savedTutorSubjects.clear();
-      for (final doc in snap.docs) {
+    _subs.add(
+      db.collection('users').doc(user.uid).snapshots().listen((doc) {
         final d = doc.data();
-        final subjects = List<String>.from(d['subjects'] as List? ?? []);
-        if (doc.id == currentUserId) savedTutorSubjects.addAll(subjects);
-        if (subjects.isEmpty) continue;
-        dummyTutors.add(Tutor(
-          id: doc.id,
-          name: d['name'] as String? ?? 'Tutor',
-          subjects: subjects,
-          department: d['department'] as String? ?? '',
-          semester: (d['semester'] as num?)?.toInt() ?? 1,
-          rate: (d['rate'] as num?)?.toInt() ?? 0,
-          bio: d['bio'] as String? ?? '',
-          availability: d['availability'] as String? ?? '',
-        ));
-      }
-      tutorsChanged.value++;
-    }, onError: _log));
+        if (d == null) return;
+        currentUserName = d['name'] as String? ?? '';
+        currentUserSemester = d['semester'] as String? ?? '';
+        currentUserDepartment = d['department'] as String? ?? '';
+        final admin = d['isAdmin'] == true;
+        if (admin != currentUserIsAdmin) {
+          currentUserIsAdmin = admin;
+          _listenApplications(admin);
+        }
+        profileChanged.value++;
+      }, onError: _log),
+    );
+
+    _subs.add(
+      db.collection('tutorProfiles').snapshots().listen((snap) {
+        dummyTutors.clear();
+        savedTutorSubjects.clear();
+        for (final doc in snap.docs) {
+          final d = doc.data();
+          final subjects = List<String>.from(d['subjects'] as List? ?? []);
+          if (doc.id == currentUserId) savedTutorSubjects.addAll(subjects);
+          if (subjects.isEmpty) continue;
+          dummyTutors.add(
+            Tutor(
+              id: doc.id,
+              name: d['name'] as String? ?? 'Tutor',
+              subjects: subjects,
+              department: d['department'] as String? ?? '',
+              semester: (d['semester'] as num?)?.toInt() ?? 1,
+              rate: (d['rate'] as num?)?.toInt() ?? 0,
+              bio: d['bio'] as String? ?? '',
+              availability: d['availability'] as String? ?? '',
+            ),
+          );
+        }
+        tutorsChanged.value++;
+      }, onError: _log),
+    );
 
     // Meri bheji hui aur mujhe aayi hui bookings
     final mine = <String, List<Booking>>{};
     for (final field in ['studentId', 'tutorId']) {
-      _subs.add(db
-          .collection('bookings')
-          .where(field, isEqualTo: user.uid)
-          .snapshots()
-          .listen((snap) {
-        mine[field] = snap.docs.map(_booking).toList();
-        dummyBookings
-          ..clear()
-          ..addAll(mine.values.expand((list) => list))
-          ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
-        bookingsChanged.value++;
-      }, onError: _log));
+      _subs.add(
+        db
+            .collection('bookings')
+            .where(field, isEqualTo: user.uid)
+            .snapshots()
+            .listen((snap) {
+              mine[field] = snap.docs.map(_booking).toList();
+              dummyBookings
+                ..clear()
+                ..addAll(mine.values.expand((list) => list))
+                ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+              bookingsChanged.value++;
+            }, onError: _log),
+      );
     }
   }
 
@@ -134,7 +142,8 @@ class Session {
       (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
 
   static TutorApplication _application(
-      QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final d = doc.data();
     return TutorApplication(
       id: doc.id,
@@ -152,19 +161,7 @@ class Session {
   }
 
   static Booking _booking(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data();
-    return Booking(
-      id: doc.id,
-      studentId: d['studentId'] as String,
-      tutorId: d['tutorId'] as String,
-      studentName: d['studentName'] as String,
-      tutorName: d['tutorName'] as String,
-      subject: d['subject'] as String,
-      dateTime: (d['dateTime'] as Timestamp).toDate(),
-      note: d['note'] as String? ?? '',
-      meetLink: d['meetLink'] as String? ?? '',
-      status: BookingStatus.values.byName(d['status'] as String),
-    );
+    return Booking.fromMap(doc.id, doc.data());
   }
 
   static void _log(Object error) => debugPrint('Firestore: $error');
