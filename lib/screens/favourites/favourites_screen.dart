@@ -10,6 +10,13 @@ class FavouritesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: tutorsChanged,
+      builder: (context, _, _) => _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Padding(

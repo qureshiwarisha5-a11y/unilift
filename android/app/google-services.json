@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "880989213370",
+    "project_id": "unilift-b2cca",
+    "storage_bucket": "unilift-b2cca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:880989213370:android:a33afeed7b287e80862883",
+        "android_client_info": {
+          "package_name": "com.example.unilift"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAj_C0A9uG4mtAwX8_B7b_hsp-tD2JA0M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

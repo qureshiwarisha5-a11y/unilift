@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/screens/home/main_shell.dart';
 import 'package:unilift/screens/auth/signup_screen.dart';
@@ -16,20 +18,65 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _hidden = true;
-  bool _error = false;
+  String? _error;
+  bool _loading = false;
 
-  void _login() {
-    // Backend baad mein: yahan Firebase Auth lagega.
-    // Dummy login: ali@university.edu / 123456
-    if (_email.text.trim().toLowerCase() != 'ali@university.edu' ||
-        _password.text != '123456') {
-      setState(() => _error = true);
-      return;
+  @override
+  void initState() {
+    super.initState();
+    // Pehle se login ho to seedha app kholo.
+    if (Firebase.apps.isNotEmpty &&
+        FirebaseAuth.instance.currentUser != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openApp());
     }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _openApp() {
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MainShell()),
     );
+  }
+
+  Future<void> _login() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'Wrong email or password');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: _password.text,
+      );
+      _openApp();
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      const wrong = [
+        'invalid-credential',
+        'invalid-email',
+        'user-not-found',
+        'wrong-password',
+      ];
+      setState(() {
+        _loading = false;
+        _error = wrong.contains(e.code)
+            ? 'Wrong email or password'
+            : 'Login failed (${e.code})';
+      });
+    }
   }
 
   @override
@@ -63,15 +110,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => setState(() => _hidden = !_hidden),
                 ),
               ),
-              if (_error)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12, left: 8),
-                  child: Text('Wrong email or password',
-                      style: TextStyle(
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, left: 8),
+                  child: Text(_error!,
+                      style: const TextStyle(
                           fontSize: 12, color: AppColors.declined)),
                 ),
               const SizedBox(height: 24),
-              PrimaryButton(label: 'Login', onPressed: _login),
+              PrimaryButton(
+                label: _loading ? 'Please wait...' : 'Login',
+                onPressed: _loading ? null : _login,
+              ),
               const SizedBox(height: 20),
               Center(
                 child: GestureDetector(

@@ -1,7 +1,11 @@
+import 'package:flutter/services.dart';
+import 'package:unilift/repositories/session.dart';
 // lib/screens/bookings/bookings_screen.dart  (NAYI file)
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:unilift/models/booking.dart';
 import 'package:unilift/theme/app_colors.dart';
+import 'package:unilift/widgets/app_text_field.dart';
 import 'package:unilift/widgets/danger_button.dart';
 import 'package:unilift/widgets/empty_state.dart';
 import 'package:unilift/widgets/primary_button.dart';
@@ -38,9 +42,27 @@ class _BookingsScreenState extends State<BookingsScreen> {
     return '${d.day} ${months[d.month - 1]} ${d.year}, $t';
   }
 
-  // Screen 9: Calendar reminder confirmation dialog
-  // (Kotlin platform channel baad mein yahin se call hoga)
-  void _addToCalendar() {
+  static const _calendar = MethodChannel('unilift/calendar');
+
+  // Kotlin (MainActivity) phone ka calendar event form kholta hai
+  Future<void> _addToCalendar(Booking b) async {
+    final other = _asTutor ? b.studentName : b.tutorName;
+    try {
+      await _calendar.invokeMethod<void>('addEvent', {
+        'title': 'UniLift: ${b.subject} with $other',
+        'description': '${b.note}\n${b.meetLink}'.trim(),
+        'start': b.dateTime.millisecondsSinceEpoch,
+        'end': b.dateTime.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+      });
+    } catch (_) {
+      // Web par ya calendar app na hone par
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Calendar is not available on this device')),
+      );
+      return;
+    }
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (_) => Dialog(
@@ -53,10 +75,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
               const Icon(Icons.check_circle,
                   color: AppColors.accepted, size: 56),
               const SizedBox(height: 12),
-              const Text('Reminder added',
+              const Text('Calendar opened',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              const Text('This session is now in your calendar.',
+              const Text('Tap Save in your calendar to keep this session.',
                   textAlign: TextAlign.center,
                   style:
                       TextStyle(fontSize: 14, color: AppColors.textSecondary)),
@@ -70,6 +92,30 @@ class _BookingsScreenState extends State<BookingsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _editLink(Booking b) async {
+    final link = await showDialog<String>(
+      context: context,
+      builder: (_) => _LinkDialog(initial: b.meetLink),
+    );
+    if (link == null || !mounted) return;
+    await guard(context, () => setMeetLink(b, link));
+  }
+
+  Future<void> _joinCall(String link) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(link),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the meeting link')),
+      );
+    }
   }
 
   Widget _segment(String label, bool selected, VoidCallback onTap) {
@@ -144,16 +190,16 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 Expanded(
                   child: PrimaryButton(
                     label: 'Accept',
-                    onPressed: () =>
-                        setBookingStatus(b, BookingStatus.accepted),
+                    onPressed: () => guard(context,
+                        () => setBookingStatus(b, BookingStatus.accepted)),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: DangerButton(
                     label: 'Decline',
-                    onPressed: () =>
-                        setBookingStatus(b, BookingStatus.declined),
+                    onPressed: () => guard(context,
+                        () => setBookingStatus(b, BookingStatus.declined)),
                   ),
                 ),
               ],
@@ -161,9 +207,30 @@ class _BookingsScreenState extends State<BookingsScreen> {
           ],
           if (b.status == BookingStatus.accepted) ...[
             const SizedBox(height: 12),
+            if (b.meetLink.isNotEmpty) ...[
+              PrimaryButton(
+                label: 'Join video call',
+                onPressed: () => _joinCall(b.meetLink),
+              ),
+              const SizedBox(height: 8),
+            ] else if (!_asTutor) ...[
+              const Text('Your tutor has not added a meeting link yet.',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+            ],
+            if (_asTutor) ...[
+              SecondaryButton(
+                label: b.meetLink.isEmpty
+                    ? 'Add meeting link'
+                    : 'Change meeting link',
+                onPressed: () => _editLink(b),
+              ),
+              const SizedBox(height: 8),
+            ],
             SecondaryButton(
               label: 'Add to calendar',
-              onPressed: _addToCalendar,
+              onPressed: () => _addToCalendar(b),
             ),
           ],
           // Declined: koi action nahi
@@ -201,8 +268,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   builder: (context, _, _) {
                     final list = dummyBookings
                         .where((b) => _asTutor
-                            ? b.tutorName == currentUserName
-                            : b.studentName == currentUserName)
+                            ? b.tutorId == currentUserId
+                            : b.studentId == currentUserId)
                         .toList();
                     if (list.isEmpty) {
                       return const EmptyState(
@@ -220,6 +287,70 @@ class _BookingsScreenState extends State<BookingsScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinkDialog extends StatefulWidget {
+  final String initial;
+  const _LinkDialog({required this.initial});
+
+  @override
+  State<_LinkDialog> createState() => _LinkDialogState();
+}
+
+class _LinkDialogState extends State<_LinkDialog> {
+  late final _link = TextEditingController(text: widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    // Pasted text mein se sirf Google Meet link nikalta hai
+    final match = RegExp(r'meet\.google\.com/[A-Za-z0-9\-_/?=&]+')
+        .firstMatch(_link.text);
+    if (match == null) {
+      setState(() => _error = 'Enter a Google Meet link');
+      return;
+    }
+    Navigator.pop(context, 'https://${match.group(0)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Meeting link',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            AppTextField(
+                label: 'Google Meet link',
+                hint: 'meet.google.com/abc-defg-hij',
+                controller: _link),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.declined)),
+            ],
+            const SizedBox(height: 16),
+            SecondaryButton(
+                label: 'Cancel', onPressed: () => Navigator.pop(context)),
+            const SizedBox(height: 8),
+            PrimaryButton(label: 'Save', onPressed: _save),
+          ],
         ),
       ),
     );

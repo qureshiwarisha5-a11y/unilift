@@ -1,5 +1,7 @@
 // lib/screens/application/my_applications_screen.dart  (NAYI file)
 import 'package:material_ui/material_ui.dart';
+import 'package:unilift/models/booking.dart' show currentUserId;
+import 'package:unilift/screens/tutor/edit_tutor_profile_screen.dart';
 import 'package:unilift/models/tutor_application.dart';
 import 'package:unilift/screens/application/application_rejected_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
@@ -62,13 +64,11 @@ class MyApplicationsScreen extends StatelessWidget {
             const SizedBox(height: 12),
             PrimaryButton(
               label: 'Add to my tutor profile',
-              onPressed: () {
-                // TODO: Edit Tutor Profile screen yahan jodni hai (agla kaam).
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Edit Tutor Profile coming next')),
-                );
-              },
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const EditTutorProfileScreen()),
+              ),
             ),
           ],
           // Pending: koi action nahi
@@ -113,7 +113,10 @@ class MyApplicationsScreen extends StatelessWidget {
                 child: ValueListenableBuilder<int>(
                   valueListenable: applicationsChanged,
                   builder: (context, _, _) {
-                    if (dummyApplications.isEmpty) {
+                    final mine = dummyApplications
+                        .where((a) => a.userId == currentUserId)
+                        .toList();
+                    if (mine.isEmpty) {
                       return const EmptyState(
                         icon: Icons.description_outlined,
                         title: 'No applications yet',
@@ -121,9 +124,9 @@ class MyApplicationsScreen extends StatelessWidget {
                       );
                     }
                     return ListView.builder(
-                      itemCount: dummyApplications.length,
+                      itemCount: mine.length,
                       itemBuilder: (_, i) =>
-                          _card(context, dummyApplications[i]),
+                          _card(context, mine[i]),
                     );
                   },
                 ),

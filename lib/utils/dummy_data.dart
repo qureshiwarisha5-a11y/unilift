@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:unilift/models/tutor.dart';
 
 final List<String> savedTutorSubjects = ['Python'];
 
-const List<Tutor> dummyTutors = [
-  Tutor(
+/// Firestore ki live stream is list ko bharti hai.
+final ValueNotifier<int> tutorsChanged = ValueNotifier<int>(0);
+
+final List<Tutor> dummyTutors = [
+  const Tutor(
     id: 't1',
     name: 'Ali khan',
     subjects: ['Python', 'DSA'],
@@ -14,7 +18,7 @@ const List<Tutor> dummyTutors = [
         'I scored A in Python and DSA. I explain concepts with simple examples and practice problems.',
     availability: 'Mon, Wed 4 to 6 PM',
   ),
-  Tutor(
+  const Tutor(
     id: 't2',
     name: 'Sara Malik',
     subjects: ['SRE', 'UI/UX'],
@@ -25,7 +29,7 @@ const List<Tutor> dummyTutors = [
         'Final year SE student. I can help you with requirements engineering and design basics.',
     availability: 'Tue, Thu 3 to 5 PM',
   ),
-  Tutor(
+  const Tutor(
     id: 't3',
     name: 'Ahmad khan',
     subjects: ['SDA', 'WEB'],

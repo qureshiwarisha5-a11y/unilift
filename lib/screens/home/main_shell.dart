@@ -1,3 +1,4 @@
+import 'package:unilift/repositories/session.dart';
 // lib/screens/home/main_shell.dart  (purani file ko is se REPLACE karein)
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/screens/bookings/bookings_screen.dart';
@@ -27,6 +28,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    Session.start();
     shellIndex.value = 0;
     shellIndex.addListener(_onTabChanged);
   }
@@ -46,18 +48,23 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: IndexedStack(index: _index, children: _pages),
       bottomNavigationBar: Container(
-        height: 64,
         decoration: const BoxDecoration(
           color: Colors.white,
           boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 8)],
         ),
-        child: Row(
-          children: [
-            _item(0, Icons.home_outlined, 'Home'),
-            _item(1, Icons.favorite_border, 'Favourites'),
-            _item(2, Icons.calendar_today_outlined, 'Booking'),
-            _item(3, Icons.person_outline, 'Profile'),
-          ],
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                _item(0, Icons.home_outlined, 'Home'),
+                _item(1, Icons.favorite_border, 'Favourites'),
+                _item(2, Icons.calendar_today_outlined, 'Booking'),
+                _item(3, Icons.person_outline, 'Profile'),
+              ],
+            ),
+          ),
         ),
       ),
     );

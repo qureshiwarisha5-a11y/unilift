@@ -1,67 +1,70 @@
-// lib/models/booking.dart  (purani file ko is se REPLACE karein)
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 enum BookingStatus { pending, accepted, declined }
 
-/// Abhi logged-in user ka naam dummy hai (Profile screen wala naam).
-/// Firebase Auth lagane par yahan asli user aayega.
-const String currentUserName = 'Ali khan';
-const String currentUserSemester = '4';
+/// Logged-in user. Session.start() in values ko Firestore se bharta hai.
+/// Neeche wali default values sirf tests ke liye hain.
+String currentUserId = '';
+String currentUserName = 'Ali khan';
+String currentUserSemester = '4';
+String currentUserDepartment = 'CS';
 
 class Booking {
+  final String id;
+  final String studentId;
+  final String tutorId;
   final String studentName;
   final String tutorName;
   final String subject;
   final DateTime dateTime;
   final String note;
+  final String meetLink;
   BookingStatus status;
 
   Booking({
+    this.id = '',
+    this.studentId = '',
+    this.tutorId = '',
     required this.studentName,
     required this.tutorName,
     required this.subject,
     required this.dateTime,
     this.note = '',
+    this.meetLink = '',
     this.status = BookingStatus.pending,
   });
 }
 
-/// Bookings screen is ko sun-ti hai, taake list change hote hi refresh ho
-/// (IndexedStack mein screen dobara build nahi hoti, is liye zaroori hai).
 final ValueNotifier<int> bookingsChanged = ValueNotifier<int>(0);
 
-final List<Booking> dummyBookings = [
-  // As Tutor tab ke liye: Ali khan ko aayi hui requests
-  Booking(
-    studentName: 'Sara Malik',
-    tutorName: currentUserName,
-    subject: 'Python',
-    dateTime: DateTime.now().add(const Duration(days: 1, hours: 2)),
-    note: 'Loops aur functions mein help chahiye',
-  ),
-  Booking(
-    studentName: 'Ahmad khan',
-    tutorName: currentUserName,
-    subject: 'DSA',
-    dateTime: DateTime.now().add(const Duration(days: 2, hours: 1)),
-    status: BookingStatus.accepted,
-  ),
-  // As Student tab ke liye: Ali khan ki bheji hui request
-  Booking(
-    studentName: currentUserName,
-    tutorName: 'Sara Malik',
-    subject: 'UI/UX',
-    dateTime: DateTime.now().add(const Duration(days: 3)),
-    status: BookingStatus.accepted,
-  ),
-];
+/// Firestore ki live stream is list ko bharti hai.
+final List<Booking> dummyBookings = [];
 
-void addBooking(Booking b) {
-  dummyBookings.insert(0, b);
-  bookingsChanged.value++;
+Future<void> addBooking(Booking b) async {
+  await FirebaseFirestore.instance.collection('bookings').add({
+    'studentId': b.studentId,
+    'tutorId': b.tutorId,
+    'studentName': b.studentName,
+    'tutorName': b.tutorName,
+    'subject': b.subject,
+    'dateTime': Timestamp.fromDate(b.dateTime),
+    'note': b.note,
+    'status': BookingStatus.pending.name,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
 }
 
-void setBookingStatus(Booking b, BookingStatus s) {
-  b.status = s;
-  bookingsChanged.value++;
+Future<void> setBookingStatus(Booking b, BookingStatus s) async {
+  await FirebaseFirestore.instance
+      .collection('bookings')
+      .doc(b.id)
+      .update({'status': s.name});
+}
+
+Future<void> setMeetLink(Booking b, String link) async {
+  await FirebaseFirestore.instance
+      .collection('bookings')
+      .doc(b.id)
+      .update({'meetLink': link});
 }

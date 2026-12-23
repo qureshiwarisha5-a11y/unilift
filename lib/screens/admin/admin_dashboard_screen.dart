@@ -1,3 +1,4 @@
+import 'package:unilift/repositories/session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/models/tutor_application.dart';
 import 'package:unilift/theme/app_colors.dart';
@@ -127,8 +128,8 @@ class AdminDashboardScreen extends StatelessWidget {
                   elevation: 0,
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () =>
-                    setApplicationStatus(a, ApplicationStatus.approved),
+                onPressed: () => guard(context,
+                    () => setApplicationStatus(a, ApplicationStatus.approved)),
                 child: Text('Approve', style: AppTextStyles.button),
               ),
             ),
@@ -140,9 +141,11 @@ class AdminDashboardScreen extends StatelessWidget {
                   context: context,
                   builder: (_) => const _RejectDialog(),
                 );
-                if (reason != null) {
-                  setApplicationStatus(a, ApplicationStatus.rejected,
-                      note: reason);
+                if (reason != null && context.mounted) {
+                  await guard(
+                      context,
+                      () => setApplicationStatus(a, ApplicationStatus.rejected,
+                          note: reason));
                 }
               },
             ),

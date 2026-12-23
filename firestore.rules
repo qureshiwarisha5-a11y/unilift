@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() { return signedIn() && me().isAdmin == true; }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'department', 'semester', 'isAdmin'])
+        && request.resource.data.isAdmin == false;
+      allow update: if signedIn() && request.auth.uid == uid
+        && changed().hasOnly(['name', 'department', 'semester']);
+    }
+
+    match /tutorApplications/{id} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.studentName == me().name
+        && request.resource.data.department == me().department
+        && request.resource.data.studentSemester == me().semester
+        && request.resource.data.grade == 'A'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reviewerNote == ''
+        && request.resource.data.proof is bytes
+        && request.resource.data.proof.size() <= 700000;
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && changed().hasOnly(['status', 'reviewerNote']);
+    }
+
+    match /tutorProfiles/{uid} {
+      allow read: if signedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && changed().hasOnly(['subjects', 'bio', 'availability', 'rate'])
+        && request.resource.data.subjects.hasOnly(resource.data.approvedSubjects)
+        && request.resource.data.bio is string
+        && request.resource.data.availability is string
+        && request.resource.data.rate is int);
+    }
+
+    match /bookings/{id} {
+      allow read: if signedIn()
+        && (resource.data.studentId == request.auth.uid
+            || resource.data.tutorId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.tutorId != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && !('meetLink' in request.resource.data)
+        && request.resource.data.studentName == me().name
+        && request.resource.data.tutorName == get(/databases/$(database)/documents/tutorProfiles/$(request.resource.data.tutorId)).data.name
+        && request.resource.data.subject in get(/databases/$(database)/documents/tutorProfiles/$(request.resource.data.tutorId)).data.subjects;
+      allow update: if signedIn()
+        && resource.data.tutorId == request.auth.uid
+        && ((resource.data.status == 'pending'
+              && request.resource.data.status in ['accepted', 'declined']
+              && changed().hasOnly(['status']))
+          || (resource.data.status == 'accepted'
+              && changed().hasOnly(['meetLink'])
+              && request.resource.data.meetLink is string
+              && request.resource.data.meetLink.matches('https://meet[.]google[.]com/.+')));
+    }
+  }
+}

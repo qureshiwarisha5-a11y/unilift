@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:unilift/models/booking.dart' show currentUserName;
+import 'package:unilift/models/booking.dart' show currentUserId;
 import 'package:unilift/models/tutor.dart';
 import 'package:unilift/screens/bookings/request_booking_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
@@ -38,7 +38,7 @@ class TutorProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isOwn = isOwnProfile || tutor.name == currentUserName;
+    final isOwn = isOwnProfile || tutor.id == currentUserId;
     final subjects = isOwn ? savedTutorSubjects : tutor.subjects;
     return Scaffold(
       appBar: AppBar(

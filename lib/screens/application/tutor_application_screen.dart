@@ -1,3 +1,4 @@
+import 'package:unilift/repositories/session.dart';
 // lib/screens/application/tutor_application_screen.dart  (purani file ko is se REPLACE karein)
 import 'dart:typed_data';
 
@@ -25,6 +26,8 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
   String? _grade;
   Uint8List? _proof; // result ka screenshot (lazmi)
 
+  bool _sending = false;
+
   bool get _gradeBad => _grade != null && _grade != 'A';
 
   // Subject + semester + grade A + screenshot, sab lazmi hain
@@ -32,21 +35,43 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
       _subject != null && _semester != null && _grade == 'A' && _proof != null;
 
   Future<void> _pickProof() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    // Compress, taake Firestore ki 1 MB limit ke andar rahe
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1000,
+      maxHeight: 1600,
+      imageQuality: 60,
+    );
     if (picked == null) return;
     final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 700000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Image is too large, choose a smaller one')),
+      );
+      return;
+    }
     setState(() => _proof = bytes);
   }
 
-  void _submit() {
-    addApplication(
-      TutorApplication(
-        subject: _subject!,
-        semester: _semester!,
-        grade: _grade!,
-        proofBytes: _proof,
+  Future<void> _submit() async {
+    setState(() => _sending = true);
+    final ok = await guard(
+      context,
+      () => addApplication(
+        TutorApplication(
+          subject: _subject!,
+          semester: _semester!,
+          grade: _grade!,
+          proofBytes: _proof,
+        ),
       ),
     );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _sending = false);
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const ApplicationSubmittedScreen()),
@@ -156,7 +181,7 @@ class _TutorApplicationScreenState extends State<TutorApplicationScreen> {
 
               PrimaryButton(
                 label: 'Submit application',
-                onPressed: _canSubmit ? _submit : null,
+                onPressed: _canSubmit && !_sending ? _submit : null,
               ),
               const SizedBox(height: 24),
             ],

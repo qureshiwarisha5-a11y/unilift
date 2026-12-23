@@ -1,5 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:unilift/repositories/session.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:unilift/models/booking.dart' show currentUserName;
+import 'package:unilift/models/booking.dart' show currentUserId;
 import 'package:unilift/models/tutor_application.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/theme/app_theme.dart';
@@ -12,15 +14,10 @@ import 'package:unilift/widgets/primary_button.dart';
 import 'package:unilift/widgets/secondary_button.dart';
 import 'package:unilift/widgets/subject_chip.dart';
 
-// Dummy saved profile (in memory only, resets on app restart).
-String _savedBio = dummyTutors.first.bio;
-String _savedAvailability = dummyTutors.first.availability;
-String _savedRate = '${dummyTutors.first.rate}';
-
 /// Current user's approved subjects. Non-empty means the user is a tutor.
 List<String> approvedSubjects() => dummyApplications
     .where((a) =>
-        a.studentName == currentUserName &&
+        a.userId == currentUserId &&
         a.status == ApplicationStatus.approved)
     .map((a) => a.subject)
     .toSet()
@@ -35,10 +32,20 @@ class EditTutorProfileScreen extends StatefulWidget {
 
 class _EditTutorProfileScreenState extends State<EditTutorProfileScreen> {
   final _subjects = [...savedTutorSubjects];
-  final _bio = TextEditingController(text: _savedBio);
-  final _availability = TextEditingController(text: _savedAvailability);
-  final _rate = TextEditingController(text: _savedRate);
+  final _bio = TextEditingController();
+  final _availability = TextEditingController();
+  final _rate = TextEditingController();
   bool _adding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final t in dummyTutors.where((t) => t.id == currentUserId)) {
+      _bio.text = t.bio;
+      _availability.text = t.availability;
+      _rate.text = '${t.rate}';
+    }
+  }
 
   @override
   void dispose() {
@@ -48,13 +55,21 @@ class _EditTutorProfileScreenState extends State<EditTutorProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
-    savedTutorSubjects
-      ..clear()
-      ..addAll(_subjects);
-    _savedBio = _bio.text.trim();
-    _savedAvailability = _availability.text.trim();
-    _savedRate = _rate.text.trim();
+  Future<void> _save() async {
+    final approved = approvedSubjects();
+    final ok = await guard(
+      context,
+      () => FirebaseFirestore.instance
+          .collection('tutorProfiles')
+          .doc(currentUserId)
+          .update({
+        'subjects': _subjects.where(approved.contains).toList(),
+        'bio': _bio.text.trim(),
+        'availability': _availability.text.trim(),
+        'rate': int.tryParse(_rate.text.trim()) ?? 0,
+      }),
+    );
+    if (!ok || !mounted) return;
     shellIndex.value = 3; // Profile tab
     Navigator.popUntil(context, (route) => route.isFirst);
   }

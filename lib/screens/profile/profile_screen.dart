@@ -1,3 +1,8 @@
+import 'package:unilift/models/booking.dart'
+    show currentUserDepartment, currentUserName, currentUserSemester;
+import 'package:unilift/repositories/session.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/screens/application/my_applications_screen.dart';
 import 'package:unilift/screens/application/tutor_application_screen.dart';
@@ -17,6 +22,13 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: profileChanged,
+      builder: (context, _, _) => _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -36,11 +48,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('Ali khan',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              Text(currentUserName,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text('Sem 4 · CS',
-                  style: TextStyle(
+              Text('Sem $currentUserSemester · $currentUserDepartment',
+                  style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 32),
               ValueListenableBuilder<int>(
@@ -115,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
                   );
                 },
               ),
-              if (isAdmin) ...[
+              if (isAdmin || currentUserIsAdmin) ...[
                 const SizedBox(height: 12),
                 SecondaryButton(
                   label: 'Admin Dashboard',
@@ -130,11 +142,18 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 24),
               DangerButton(
                 label: 'Log out',
-                onPressed: () => Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                ),
+                onPressed: () async {
+                  Session.stop();
+                  if (Firebase.apps.isNotEmpty) {
+                    await FirebaseAuth.instance.signOut();
+                  }
+                  if (!context.mounted) return;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                },
               ),
             ],
           ),

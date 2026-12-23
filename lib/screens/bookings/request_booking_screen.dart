@@ -1,3 +1,4 @@
+import 'package:unilift/repositories/session.dart';
 // lib/screens/booking/request_booking_screen.dart
 import 'package:unilift/utils/nav_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,23 +60,36 @@ class _RequestBookingScreenState extends State<RequestBookingScreen> {
     if (picked != null) setState(() => _time = picked);
   }
 
-  void _send() {
-  final d = _date!;
-  final t = _time!;
-  addBooking(
-    Booking(
-      studentName: currentUserName,
-      tutorName: widget.tutor.name,
-      subject: _subject!,
-      dateTime: DateTime(d.year, d.month, d.day, t.hour, t.minute),
-      note: _noteController.text.trim(),
-    ),
-  );
-  // Request screen -> Tutor profile -> Main shell
-  Navigator.of(context).pop();
-  Navigator.of(context).pop();
-  shellIndex.value = 2; // Booking tab kholo
-}
+  bool _sending = false;
+
+  Future<void> _send() async {
+    final d = _date!;
+    final t = _time!;
+    setState(() => _sending = true);
+    final ok = await guard(
+      context,
+      () => addBooking(
+        Booking(
+          studentId: currentUserId,
+          tutorId: widget.tutor.id,
+          studentName: currentUserName,
+          tutorName: widget.tutor.name,
+          subject: _subject!,
+          dateTime: DateTime(d.year, d.month, d.day, t.hour, t.minute),
+          note: _noteController.text.trim(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _sending = false);
+      return;
+    }
+    // Request screen -> Tutor profile -> Main shell
+    Navigator.of(context).pop();
+    Navigator.of(context).pop();
+    shellIndex.value = 2; // Booking tab kholo
+  }
 
   InputDecoration _pillDecoration(String hint, {Widget? suffix}) {
     return InputDecoration(
@@ -263,7 +277,7 @@ class _RequestBookingScreenState extends State<RequestBookingScreen> {
               // Disabled (null onPressed) jab tak subject/date/time na chunein
               PrimaryButton(
                 label: 'Send Request',
-                onPressed: _canSend ? _send : null,
+                onPressed: _canSend && !_sending ? _send : null,
               ),
               const SizedBox(height: 24),
             ],

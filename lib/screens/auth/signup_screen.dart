@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/screens/home/main_shell.dart';
 import 'package:unilift/theme/app_colors.dart';
@@ -20,13 +22,76 @@ class _SignupScreenState extends State<SignupScreen> {
   String? _department;
   bool _hidden = true;
 
-  void _signup() {
-    // Backend baad mein: Firebase Auth + users document.
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const MainShell()),
-      (route) => false,
-    );
+  String? _error;
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signup() async {
+    final name = _name.text.trim();
+    final email = _email.text.trim();
+    if (name.isEmpty ||
+        email.isEmpty ||
+        _password.text.isEmpty ||
+        _semester == null ||
+        _department == null) {
+      setState(() => _error = 'Please fill all fields');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    try {
+      final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: _password.text,
+      );
+      await result.user!.updateDisplayName(name);
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(result.user!.uid)
+            .set({
+          'name': name,
+          'email': email,
+          'department': _department,
+          'semester': _semester,
+          'isAdmin': false,
+        });
+      } on FirebaseException catch (e) {
+        await result.user!.delete();
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _error = 'Sign up failed (${e.code})';
+        });
+        return;
+      }
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShell()),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = switch (e.code) {
+          'email-already-in-use' => 'This email already has an account',
+          'invalid-email' => 'Enter a valid email',
+          'weak-password' => 'Password must be at least 6 characters',
+          _ => 'Sign up failed (${e.code})',
+        };
+      });
+    }
   }
 
   @override
@@ -79,8 +144,18 @@ class _SignupScreenState extends State<SignupScreen> {
                 items: const ['CS', 'SE', 'IT', 'EE', 'BBA'],
                 onChanged: (v) => setState(() => _department = v),
               ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, left: 8),
+                  child: Text(_error!,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.declined)),
+                ),
               const SizedBox(height: 24),
-              PrimaryButton(label: 'Sign up', onPressed: _signup),
+              PrimaryButton(
+                label: _loading ? 'Please wait...' : 'Sign up',
+                onPressed: _loading ? null : _signup,
+              ),
               const SizedBox(height: 20),
               Center(
                 child: GestureDetector(
