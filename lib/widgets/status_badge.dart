@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/theme/app_colors.dart';
 
-enum BadgeStatus { pending, accepted, declined, approved, rejected }
+enum BadgeStatus { pending, accepted, declined, completed, approved, rejected }
 
 class StatusBadge extends StatelessWidget {
   final BadgeStatus status;
@@ -23,6 +23,10 @@ class StatusBadge extends StatelessWidget {
       case BadgeStatus.declined:
         color = AppColors.declined;
         text = 'Declined';
+        break;
+      case BadgeStatus.completed:
+        color = AppColors.accepted;
+        text = 'Completed';
         break;
       case BadgeStatus.approved:
         color = AppColors.accepted;

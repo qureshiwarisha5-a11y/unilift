@@ -70,7 +70,29 @@ service cloud.firestore {
           || (resource.data.status == 'accepted'
               && changed().hasOnly(['meetLink'])
               && request.resource.data.meetLink is string
-              && request.resource.data.meetLink.matches('https://meet[.]google[.]com/.+')));
+              && request.resource.data.meetLink.matches('https://meet[.]google[.]com/.+'))
+          || (resource.data.status == 'accepted'
+              && request.resource.data.status == 'completed'
+              && changed().hasOnly(['status'])));
+    }
+
+    match /reviews/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'bookingId', 'tutorId', 'studentId', 'studentName',
+          'rating', 'comment', 'createdAt'])
+        && request.resource.data.bookingId == id
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.studentName is string
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.createdAt is timestamp
+        && get(/databases/$(database)/documents/bookings/$(id)).data.studentId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(id)).data.tutorId == request.resource.data.tutorId
+        && get(/databases/$(database)/documents/bookings/$(id)).data.status == 'completed';
     }
   }
 }

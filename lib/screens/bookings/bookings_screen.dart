@@ -5,6 +5,7 @@ import 'package:unilift/repositories/session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unilift/models/booking.dart';
+import 'package:unilift/models/review.dart';
 import 'package:unilift/theme/app_colors.dart';
 import 'package:unilift/widgets/app_text_field.dart';
 import 'package:unilift/widgets/danger_button.dart';
@@ -31,6 +32,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
         return BadgeStatus.accepted;
       case BookingStatus.declined:
         return BadgeStatus.declined;
+      case BookingStatus.completed:
+        return BadgeStatus.completed;
     }
   }
 
@@ -135,6 +138,59 @@ class _BookingsScreenState extends State<BookingsScreen> {
         const SnackBar(content: Text('Could not open the meeting link')),
       );
     }
+  }
+
+  Future<void> _submitReview(Booking b) async {
+    final input = await showDialog<_ReviewInput>(
+      context: context,
+      builder: (_) => const _ReviewDialog(),
+    );
+    if (input == null || !mounted) return;
+    await guard(
+      context,
+      () => submitReview(
+        bookingId: b.id,
+        tutorId: b.tutorId,
+        studentId: b.studentId,
+        studentName: b.studentName,
+        rating: input.rating,
+        comment: input.comment,
+      ),
+    );
+  }
+
+  Widget _reviewAction(Booking b) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('reviews')
+          .doc(b.id)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text(
+            'Could not load review',
+            style: TextStyle(fontSize: 12, color: AppColors.declined),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.data!.exists) {
+          return const Text(
+            'Reviewed',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accepted,
+            ),
+          );
+        }
+        return SecondaryButton(
+          label: 'Rate tutor',
+          onPressed: () => _submitReview(b),
+        );
+      },
+    );
   }
 
   Widget _segment(String label, bool selected, VoidCallback onTap) {
@@ -258,6 +314,14 @@ class _BookingsScreenState extends State<BookingsScreen> {
               const SizedBox(height: 8),
             ],
             if (_asTutor) ...[
+              PrimaryButton(
+                label: 'Mark as completed',
+                onPressed: () => guard(
+                  context,
+                  () => setBookingStatus(b, BookingStatus.completed),
+                ),
+              ),
+              const SizedBox(height: 8),
               SecondaryButton(
                 label: b.meetLink.isEmpty
                     ? 'Add meeting link'
@@ -270,6 +334,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
               label: 'Add to calendar',
               onPressed: () => _addToCalendar(b),
             ),
+          ],
+          if (!_asTutor && b.status == BookingStatus.completed) ...[
+            const SizedBox(height: 12),
+            _reviewAction(b),
           ],
           // Declined: koi action nahi
         ],
@@ -349,6 +417,87 @@ class _BookingsScreenState extends State<BookingsScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewInput {
+  final int rating;
+  final String comment;
+
+  const _ReviewInput(this.rating, this.comment);
+}
+
+class _ReviewDialog extends StatefulWidget {
+  const _ReviewDialog();
+
+  @override
+  State<_ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<_ReviewDialog> {
+  int _rating = 0;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Rate tutor',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                5,
+                (index) => IconButton(
+                  onPressed: () => setState(() => _rating = index + 1),
+                  icon: Icon(
+                    index < _rating ? Icons.star : Icons.star_border,
+                    color: AppColors.pending,
+                    size: 34,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              label: 'Comment (optional)',
+              hint: 'Short comment',
+              controller: _comment,
+            ),
+            const SizedBox(height: 16),
+            SecondaryButton(
+              label: 'Cancel',
+              onPressed: () => Navigator.pop(context),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(
+              label: 'Submit',
+              onPressed: _rating == 0
+                  ? null
+                  : () => Navigator.pop(
+                      context,
+                      _ReviewInput(_rating, _comment.text.trim()),
+                    ),
+            ),
+          ],
         ),
       ),
     );

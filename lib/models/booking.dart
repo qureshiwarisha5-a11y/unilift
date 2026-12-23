@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-enum BookingStatus { pending, accepted, declined }
+enum BookingStatus { pending, accepted, declined, completed }
 
 /// Logged-in user. Session.start() in values ko Firestore se bharta hai.
 /// Neeche wali default values sirf tests ke liye hain.

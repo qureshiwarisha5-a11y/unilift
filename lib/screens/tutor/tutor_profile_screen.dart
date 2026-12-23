@@ -1,5 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:unilift/models/booking.dart' show currentUserId;
+import 'package:unilift/models/review.dart';
 import 'package:unilift/models/tutor.dart';
 import 'package:unilift/screens/bookings/request_booking_screen.dart';
 import 'package:unilift/theme/app_colors.dart';
@@ -24,15 +27,135 @@ class TutorProfileScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 8),
           child,
         ],
       ),
+    );
+  }
+
+  Widget _reviewsSection(BuildContext context) {
+    if (Firebase.apps.isEmpty) {
+      return _section(
+        'Reviews',
+        const Text(
+          'No reviews yet',
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        ),
+      );
+    }
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('reviews')
+          .where('tutorId', isEqualTo: tutor.id)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _section(
+            'Reviews',
+            const Text(
+              'Could not load reviews',
+              style: TextStyle(fontSize: 14, color: AppColors.declined),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return _section(
+            'Reviews',
+            const Center(child: CircularProgressIndicator()),
+          );
+        }
+        final reviews =
+            snapshot.data!.docs
+                .map((doc) => Review.fromMap(doc.id, doc.data()))
+                .toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (reviews.isEmpty) {
+          return _section(
+            'Reviews',
+            const Text(
+              'No reviews yet',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          );
+        }
+        final average =
+            reviews.fold<int>(0, (total, review) => total + review.rating) /
+            reviews.length;
+        return _section(
+          'Reviews',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.star, size: 20, color: AppColors.pending),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${average.toStringAsFixed(1)} · ${reviews.length} '
+                    '${reviews.length == 1 ? 'review' : 'reviews'}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...reviews.map(
+                (review) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            review.studentName,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${review.rating}/5',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (review.comment.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          review.comment,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -72,29 +195,44 @@ class TutorProfileScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(2),
                     decoration: const BoxDecoration(
-                        shape: BoxShape.circle, color: AppColors.primary),
+                      shape: BoxShape.circle,
+                      color: AppColors.primary,
+                    ),
                     child: CircleAvatar(
                       radius: 48,
                       backgroundColor: const Color(0xFFE6F6F9),
-                      child: Text(tutor.name[0].toUpperCase(),
-                          style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
+                      child: Text(
+                        tutor.name[0].toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(tutor.name,
-                      style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.w700)),
+                  Text(
+                    tutor.name,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('${tutor.department} · Sem ${tutor.semester}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
+                  Text(
+                    '${tutor.department} · Sem ${tutor.semester}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 4),
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.accepted,
                       borderRadius: BorderRadius.circular(20),
@@ -104,11 +242,14 @@ class TutorProfileScreen extends StatelessWidget {
                       children: [
                         Icon(Icons.verified, size: 14, color: Colors.white),
                         SizedBox(width: 4),
-                        Text('Tutor',
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white)),
+                        Text(
+                          'Tutor',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -120,19 +261,28 @@ class TutorProfileScreen extends StatelessWidget {
               'Subjects',
               Wrap(
                 spacing: 8,
-                children:
-                    subjects.map((s) => SubjectChip(label: s)).toList(),
+                children: subjects.map((s) => SubjectChip(label: s)).toList(),
               ),
             ),
-            _section('About',
-                Text(tutor.bio, style: const TextStyle(fontSize: 14))),
-            _section('Availability',
-                Text(tutor.availability, style: const TextStyle(fontSize: 14))),
             _section(
-                'Rate',
-                Text('Rs. ${tutor.rate}/hr',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700))),
+              'About',
+              Text(tutor.bio, style: const TextStyle(fontSize: 14)),
+            ),
+            _section(
+              'Availability',
+              Text(tutor.availability, style: const TextStyle(fontSize: 14)),
+            ),
+            _section(
+              'Rate',
+              Text(
+                'Rs. ${tutor.rate}/hr',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _reviewsSection(context),
           ],
         ),
       ),
@@ -145,9 +295,13 @@ class TutorProfileScreen extends StatelessWidget {
               if (isOwn)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 8),
-                  child: Text("You can't book yourself.",
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
+                  child: Text(
+                    "You can't book yourself.",
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               PrimaryButton(
                 label: 'Request Booking',
